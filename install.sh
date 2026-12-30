@@ -7,16 +7,12 @@
 #   ./install.sh --no-policy  SmolVLA 추론 환경(.venv-policy)은 건너뜀 — 모델 시험을 하지 않는 노트북
 #   ./install.sh --policy-only  SmolVLA 추론 환경만
 #   ./install.sh --chat-only    로컬 Ollama와 EXAONE 대화 모델만
-#   ./install.sh --keep-classic 22.04 에 Gazebo Classic(gazebo11)이 깔려 있을 때, Classic 을 지우지 않고 Harmonic 을 같이 넣는다
-#                               (OSRF 의 gazebo11-gz-cli PPA 로 Classic 을 올림 → Classic 의 gz 명령은 gz11 이 되고 gz 는 Harmonic)
-#   옵션은 함께 써도 된다: ./install.sh --no-policy --keep-classic
 #
-# Gazebo Classic (11-24)
-#   gz-harmonic 은 gazebo11 과 같은 gz 명령을 써서 그냥 설치하면 apt 가 Classic 과 그 의존 패키지를 지운다
-#   (gazebosim.org Harmonic 설치 문서의 경고). 그래서 22.04 에서 Classic 이 보이면 설치 전에 apt 모의 실행으로
-#   지워질 것을 확인하고, 지워지는 Classic 패키지가 있으면 멈춘다. 고르는 길:
-#     --keep-classic          Classic 유지 (gazebo · gzserver · gzclient · ROS gazebo_ros 는 그대로, gz 대신 gz11)
-#     ALLOW_REMOVE_CLASSIC=1  Classic 을 지워도 됨 (강좌만 쓸 때)
+# Gazebo Classic (gazebo11) 이 이미 있는 노트북
+#   시뮬은 늘 Gazebo Harmonic 을 쓴다. Harmonic 을 그냥 넣으면 apt 가 Classic 과 ROS 연동 패키지 (gazebo_ros) 를 지운다
+#   (둘 다 gz 명령을 가진다). 그래서 Classic 이 보이면 gz 명령을 따로 떼어 낸 Classic (OSRF PPA gazebo11-gz-cli) 과
+#   Harmonic 을 한 번에 넣는다 → 둘 다 남고, gz 는 Harmonic · gz11 은 Classic 이 된다. gazebo · gzserver · gzclient 는 그대로다.
+#   ALLOW_REMOVE_CLASSIC=1 ./install.sh   Classic 을 지워도 될 때 (PPA 를 쓰지 않음)
 #
 # 설치되는 것
 #   apt  : 22.04 → ros-humble-desktop, gz-harmonic (OSRF 저장소), ros-humble-ros-gzharmonic (Humble 용 Harmonic 브리지),
@@ -34,12 +30,11 @@
 set -eo pipefail
 WS="$(cd "$(dirname "$0")" && pwd)"
 MODE="all"
-KEEP_CLASSIC=0
 for a in "$@"; do
   case "$a" in
     --check) MODE="check" ;; --no-policy) MODE="nopolicy" ;; --policy-only) MODE="policy" ;; --chat-only) MODE="chat" ;;
-    --keep-classic) KEEP_CLASSIC=1 ;;
-    *) echo "사용법: $0 [--check | --no-policy | --policy-only | --chat-only] [--keep-classic]"; exit 2 ;;
+    --keep-classic) ;;                      # 예전 옵션. 이제 늘 Classic 을 지우지 않는다
+    *) echo "사용법: $0 [--check | --no-policy | --policy-only | --chat-only]"; exit 2 ;;
   esac
 done
 
@@ -49,6 +44,8 @@ if [ "$ID" != ubuntu ] || [ "$VERSION_ID" != 22.04 ]; then
   exit 2
 fi
 ROS_SETUP="/opt/ros/humble/setup.bash"
+APT_ETC="/etc/apt"
+CLASSIC_PPA="ppa:openrobotics/gazebo11-gz-cli"
 
 APT_PKGS=(ros-humble-desktop gz-harmonic ros-humble-ros-gzharmonic python3-gz-transport13 python3-gz-msgs10
           python3-colcon-common-extensions python3-venv python3-pip python3-opencv python3-numpy
@@ -59,10 +56,40 @@ classic_pkgs() {
   dpkg-query -W -f='${Package} ${Status}\n' 'gazebo*' 'libgazebo*' 'ros-*-gazebo-*' 2>/dev/null \
     | awk '/ install ok installed$/ {print $1}' | grep -Ev '^gazebo11-gz-cli$' || true
 }
-# apt 모의 실행에서 지워질 Classic 패키지 (gazebo11-gz-cli 는 Harmonic 이 gz 명령을 가져가며 지우는 것이 정상)
-classic_removed_by() {
-  apt-get -s install "$@" 2>/dev/null | awk '/^Remv / {print $2}' \
-    | grep -E '^(gazebo|libgazebo|ros-[a-z]+-gazebo)' | grep -Ev '^gazebo11-gz-cli$' | tr '\n' ' ' || true
+# 함께 설치할 때 지울 Classic 패키지. gazebo11 묶음으로 이름만 바뀌는 것은 뺀다. 모의 실행이 안 되면 "apt 오류"
+classic_lost_by() {
+  local out
+  out=$(LC_ALL=C apt-get -s install "$@" 2>&1) || { echo "apt 오류: $(grep -m1 '^E:' <<<"$out")"; return 0; }
+  awk '/^Remv / {print $2}' <<<"$out" | grep -E '^(gazebo|libgazebo|ros-[a-z]+-gazebo)' \
+    | grep -Evx 'gazebo|gazebo-common|gazebo-plugin-base|libgazebo-dev|gazebo11-gz-cli' | tr '\n' ' ' || true
+}
+
+ROS_KEY_ID="C1CF6E31E6BADE8868B172B4F42ED6FBAB17C654"
+# apt 목록 갱신. 예전에 ROS 를 깐 노트북은 저장소 키가 만료돼 있다 (EXPKEYSIG) → 새 키로 바꾸고 다시 갱신한다
+apt_update() {
+  local log tmp path paths
+  log=$(mktemp); sudo apt-get update 2>&1 | tee "$log"
+  if ! grep -q "EXPKEYSIG ${ROS_KEY_ID: -16}" "$log"; then rm -f "$log"; return 0; fi
+  echo "== ROS 저장소 키가 만료됨 → 새 키로 갱신"
+  tmp=$(mktemp -d)
+  curl -fsSL --max-time 30 --retry 3 https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o "$tmp/ros.asc" \
+    || { echo "ROS 키를 내려받지 못했습니다. 인터넷 연결을 확인하세요." >&2; exit 4; }
+  gpg --homedir "$tmp" --show-keys --with-colons "$tmp/ros.asc" 2>/dev/null | grep -q "^fpr:.*:$ROS_KEY_ID:" \
+    || { echo "받은 ROS 키가 올바르지 않습니다. 인터넷 연결을 확인하세요." >&2; exit 4; }
+  gpg --homedir "$tmp" --dearmor <"$tmp/ros.asc" >"$tmp/ros.gpg" 2>/dev/null
+  # 저장소 설정이 가리키는 키 파일을 바꾼다. 가리키는 파일이 없으면 apt 공용 키 폴더에 넣는다
+  paths=$(grep -rhE 'packages\.ros\.org' "$APT_ETC/sources.list" "$APT_ETC/sources.list.d" 2>/dev/null \
+            | grep -v '^#' | grep -oE 'signed-by=[^] ]+' | cut -d= -f2 | tr ',' '\n' | sort -u || true)
+  for path in ${paths:-$APT_ETC/trusted.gpg.d/ros-archive-keyring.gpg}; do
+    case "$path" in *.asc) sudo install -m 644 "$tmp/ros.asc" "$path" ;; *) sudo install -m 644 "$tmp/ros.gpg" "$path" ;; esac
+    echo "  새 키: $path"
+  done
+  rm -rf "$tmp"
+  sudo apt-get update 2>&1 | tee "$log"
+  if grep -q "EXPKEYSIG ${ROS_KEY_ID: -16}" "$log"; then
+    echo "ROS 저장소 키를 갱신하지 못했습니다. 아래 결과를 강사에게 보내 주세요: grep -rn packages.ros.org $APT_ETC/sources.list*" >&2; exit 4
+  fi
+  rm -f "$log"
 }
 ok()   { printf '  [OK]   %s\n' "$*"; }
 miss() { printf '  [없음] %s\n' "$*"; MISSING=1; }
@@ -99,9 +126,9 @@ check() {
     || miss "Gazebo Harmonic (gz sim 8) — 22.04 기본 Fortress(ign) 로는 안 됨"
   local cl; cl=$(classic_pkgs | tr '\n' ' ')
   if [ -n "$cl" ]; then
-    if command -v gz11 >/dev/null; then echo "  [참고] Gazebo Classic 함께 있음 (gz11 명령 — Classic 유지 상태): $cl"
-    else echo "  [주의] Gazebo Classic 이 깔려 있음: $cl"
-         echo "         그냥 설치하면 apt 가 Classic 을 지운다 → 유지하려면 ./install.sh --keep-classic"; fi
+    if command -v gz11 >/dev/null; then echo "  [참고] Gazebo Classic 함께 있음 (Classic 의 gz 명령은 gz11): $cl"
+    else echo "  [참고] Gazebo Classic 이 있음: $cl"
+         echo "         ./install.sh 는 Classic 을 지우지 않고 Harmonic 을 함께 설치한다"; fi
   fi
   echo "== 빌드"
   [ -f "$WS/install/setup.bash" ] && ok "install/ (colcon build 됨)" || miss "colcon build 안 됨"
@@ -141,31 +168,30 @@ install_apt() {
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" \
       | sudo tee /etc/apt/sources.list.d/gazebo-stable.list >/dev/null
   fi
-  sudo apt-get update
-  if [ -n "$(classic_pkgs)" ]; then
-    echo "== Gazebo Classic 이 깔려 있음: $(classic_pkgs | tr '\n' ' ')"
-    if [ "$KEEP_CLASSIC" = 1 ] && ! command -v gz11 >/dev/null; then
-      # gazebosim.org "Installing Gazebo11 side by side with new Gazebo" 순서
-      echo "  Classic 유지: gazebo11-gz-cli PPA 로 Classic 을 올린다 (gz 명령을 따로 떼어 낸 판)"
-      sudo add-apt-repository -y ppa:openrobotics/gazebo11-gz-cli
+  apt_update
+  local keep=() lost
+  if [ -n "$(classic_pkgs)" ] && [ "${ALLOW_REMOVE_CLASSIC:-0}" != 1 ]; then
+    echo "== Gazebo Classic 이 있음 → 지우지 않고 Harmonic 을 함께 설치"
+    # 있던 ROS 연동 패키지를 함께 적어야 apt 가 지우지 않고 남긴다
+    mapfile -t keep < <(classic_pkgs | grep -E '^ros-' || true)
+    keep+=(gazebo11)
+    classic_pkgs | grep -Eqx 'libgazebo(11)?-dev' && keep+=(libgazebo11-dev)
+    if ! command -v gz11 >/dev/null; then
+      sudo apt-get install -y software-properties-common
+      sudo add-apt-repository -y "$CLASSIC_PPA"
       sudo apt-get update
-      local rm1; rm1=$(classic_removed_by gazebo11)
-      if [ -n "$rm1" ]; then
-        echo "  [멈춤] PPA 의 gazebo11 을 넣으면 지워지는 패키지가 있다: $rm1"
-        echo "         자동으로 처리하지 않는다. 위 패키지를 확인한 뒤 직접 정리하거나 Docker 로 Classic 을 쓰는 것을 권한다."
-        exit 3
-      fi
-      sudo apt-get install -y gazebo11
     fi
-    local rm2; rm2=$(classic_removed_by "${APT_PKGS[@]}")
-    if [ -n "$rm2" ] && [ "${ALLOW_REMOVE_CLASSIC:-0}" != 1 ]; then
-      echo "  [멈춤] Harmonic 을 넣으면 apt 가 지우는 Classic 패키지: $rm2"
-      echo "         Classic 을 계속 쓰려면:   ./install.sh --keep-classic"
-      echo "         지워도 되면 (강좌만 씀): ALLOW_REMOVE_CLASSIC=1 ./install.sh"
+  fi
+  if [ "${ALLOW_REMOVE_CLASSIC:-0}" != 1 ]; then
+    lost=$(classic_lost_by "${keep[@]}" "${APT_PKGS[@]}")
+    if [ -n "$lost" ]; then
+      if [ "${#keep[@]}" -gt 0 ] && ! command -v gz11 >/dev/null; then sudo add-apt-repository -y --remove "$CLASSIC_PPA"; fi
+      echo "  [멈춤] apt 가 Gazebo Classic 을 지우거나 설치할 수 없는 상태입니다: $lost"
+      echo "         아직 지워진 것은 없습니다. Classic 을 지워도 되면: ALLOW_REMOVE_CLASSIC=1 ./install.sh"
       exit 3
     fi
   fi
-  sudo apt-get install -y "${APT_PKGS[@]}"
+  sudo apt-get install -y "${keep[@]}" "${APT_PKGS[@]}"
 }
 
 install_pip() {
