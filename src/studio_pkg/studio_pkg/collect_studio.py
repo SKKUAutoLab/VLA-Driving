@@ -743,6 +743,12 @@ class CollectStudio(QMainWindow):
                  + ["lanestop"] * self.or_stop.value())
         self.orun = {"tasks": tasks, "i": -1, "phase": "next", "t": time.monotonic(), "done": 0,
                      "first_lane": True}
+        # 같은 폴더에 이어서 모으면 출발 차선 (2 → 1 → 2 …) 과 문장 표현의 차례도 이어 간다
+        mission = dataset.mission_name(self.mission.text())
+        root = dataset.mission_dir(DATA_DIR, mission) if mission else DATA_DIR
+        done = len(glob.glob(os.path.join(root, "*_oracle_change", "meta.json")))
+        self.orun["chg"] = done
+        self.orun["lane_n"] = {"lane1": done * 3 // 2, "lane2": done * 3 // 2}
         if COURSE and oracle_names():               # 11-16: 다시 띄워도 조합 · 문장 꼴 차례를 이어 간다 (물체마다 같은 수)
             n_obj = {}
             for mp in glob.glob(os.path.join(dataset.mission_dir(DATA_DIR, dataset.mission_name(self.mission.text())), "*", "meta.json")):
@@ -912,7 +918,7 @@ class CollectStudio(QMainWindow):
                 self.set_sentence(o["lap_sentence"])
                 o["lap"] = o.get("lap", 0) + 1
                 if kind == "change":                       # 바꾸는 자리 2 곳 (출발 · 끝 근처와 서로 30 m 안은 피함)
-                    rng = random.Random(20261116 + o["chg"])
+                    rng = random.Random()                  # 수집할 때마다 · 학생마다 다른 자리
                     L = 128.3 if o["lane"] == 1 else 148.1
                     while True:
                         sw = sorted(rng.uniform(15.0, L - 30.0) for _ in range(2))
