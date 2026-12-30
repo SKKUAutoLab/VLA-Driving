@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<sdf version="1.7">
+  <model name="npc_car">
+    <static>false</static>
+    <link name="chassis">
+      <gravity>false</gravity>
+      <inertial>
+        <mass>1000</mass>
+        <inertia>
+          <ixx>1100</ixx>
+          <iyy>400</iyy>
+          <izz>1500</izz>
+        </inertia>
+      </inertial>
+      <collision name="body">
+        <pose>0 0 0.57 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.52 3.75 0.95</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="Hybrid">
+        <geometry>
+          <mesh>
+            <uri>model://prius_hybrid/meshes/hybrid_body.obj</uri>
+            <scale>0.0085 0.0085 0.0085</scale>
+            <submesh>
+              <name>Hybrid</name>
+            </submesh>
+          </mesh>
+        </geometry>
+      </visual>
+      <visual name="Hybrid_Windows">
+        <geometry>
+          <mesh>
+            <uri>model://prius_hybrid/meshes/hybrid_body.obj</uri>
+            <scale>0.0085 0.0085 0.0085</scale>
+            <submesh>
+              <name>Hybrid_Windows</name>
+            </submesh>
+          </mesh>
+        </geometry>
+      </visual>
+      <visual name="Hybrid_Interior">
+        <geometry>
+          <mesh>
+            <uri>model://prius_hybrid/meshes/hybrid_body.obj</uri>
+            <scale>0.0085 0.0085 0.0085</scale>
+            <submesh>
+              <name>Hybrid_Interior</name>
+            </submesh>
+          </mesh>
+        </geometry>
+      </visual>
+      <visual name="front_left_wheel">
+        <pose>0.68000 -1.1985 0.255 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://prius_hybrid/meshes/wheel.obj</uri>
+            <scale>0.0085 0.0085 0.0085</scale>
+          </mesh>
+        </geometry>
+      </visual>
+      <visual name="front_right_wheel">
+        <pose>-0.68000 -1.1985 0.255 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://prius_hybrid/meshes/wheel.obj</uri>
+            <scale>0.0085 0.0085 0.0085</scale>
+          </mesh>
+        </geometry>
+        <transparency>0</transparency>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+      <visual name="rear_left_wheel">
+        <pose>0.70210 1.2325 0.255 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://prius_hybrid/meshes/wheel.obj</uri>
+            <scale>0.0085 0.0085 0.0085</scale>
+          </mesh>
+        </geometry>
+        <transparency>0</transparency>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+      <visual name="rear_right_wheel">
+        <pose>-0.70210 1.2325 0.255 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://prius_hybrid/meshes/wheel.obj</uri>
+            <scale>0.0085 0.0085 0.0085</scale>
+          </mesh>
+        </geometry>
+        <transparency>0</transparency>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl" />
+    <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+      <publish_model_pose>true</publish_model_pose>
+      <publish_link_pose>false</publish_link_pose>
+      <update_frequency>20</update_frequency>
+    </plugin>
+  </model>
+</sdf>

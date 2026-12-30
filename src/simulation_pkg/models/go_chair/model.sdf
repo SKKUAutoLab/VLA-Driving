@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- go-to-object fleet (2026-10-03): chair, from Gazebo Fuel openrobotics/visitorchair (CC-BY-4.0),
+     scaled x0.9312 so the longest side is 1.1 m, bottom on the ground. -->
+<sdf version="1.9">
+  <model name="go_chair">
+    <static>true</static>
+    <link name="link">
+      <visual name="v">
+        <pose>0.0028 -0.0604 -0.0014 0 0 0</pose>
+        <geometry><mesh><uri>model://go_chair/meshes/VisitorChair.obj</uri><scale>0.93123 0.93123 0.93123</scale></mesh></geometry>
+      </visual>
+      <collision name="c">
+        <pose>0 0 0.5500 0 0 0</pose>
+        <geometry><box><size>0.652 0.754 1.100</size></box></geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

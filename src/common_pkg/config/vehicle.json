@@ -1,0 +1,20 @@
+{
+  "_설명": "실차 설정. 차마다 다르므로 강사와 함께 바퀴를 띄운 상태에서 확인한 뒤 고친다 (강의자료 참고).",
+  "port": "auto",
+  "baud": 115200,
+  "steer_sign": -1,
+  "steer_steps": 7,
+  "left_sign": 1,
+  "right_sign": 1,
+  "pwm_per_unit": 51.0,
+  "pwm_start": 0,
+  "pwm_max": 250,
+  "manual_speed": "normal",
+  "manual_steer_time_s": 0.8,
+  "camera": "HD Pro Webcam C920",
+  "camera_hfov_deg": 62.2,
+  "camera_width": 640,
+  "camera_height": 480,
+  "camera_fps": 30,
+  "camera_hz": 15
+}

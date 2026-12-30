@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>camera_perception_pkg</name>
+  <version>0.1.0</version>
+  <description>실차 카메라 영상 발행</description>
+  <maintainer email="tjsghd7867@g.skku.edu">Jung Sun Hong</maintainer>
+  <license>GPL-3</license>
+  <exec_depend>common_pkg</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

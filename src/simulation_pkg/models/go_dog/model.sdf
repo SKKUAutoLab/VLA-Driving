@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- go-to-object fleet (2026-10-03): dog, from Gazebo Fuel googleresearch/dog (CC-BY-4.0),
+     scaled x4.7416 so the longest side is 1.1 m, bottom on the ground. -->
+<sdf version="1.9">
+  <model name="go_dog">
+    <static>true</static>
+    <link name="link">
+      <visual name="v">
+        <pose>-0.0115 -0.0027 -0.0002 0 0 0</pose>
+        <geometry><mesh><uri>model://go_dog/meshes/model.obj</uri><scale>4.74156 4.74156 4.74156</scale></mesh></geometry>
+      </visual>
+      <collision name="c">
+        <pose>0 0 0.4724 0 0 0</pose>
+        <geometry><box><size>1.100 0.883 0.945</size></box></geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

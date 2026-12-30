@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- go-to-object fleet (2026-10-03): fire hydrant, from Gazebo Fuel openrobotics/fire%20hydrant (CC0-1.0),
+     scaled x1.0738 so the longest side is 1.0 m, bottom on the ground. -->
+<sdf version="1.9">
+  <model name="go_hydrant">
+    <static>true</static>
+    <link name="link">
+      <visual name="v">
+        <pose>-0.0000 -0.0000 0.1746 0 0 0</pose>
+        <geometry><mesh><uri>model://go_hydrant/meshes/fire_hydrant.dae</uri><scale>1.07377 1.07377 1.07377</scale></mesh></geometry>
+      </visual>
+      <collision name="c">
+        <pose>0 0 0.5000 0 0 0</pose>
+        <geometry><box><size>0.455 0.455 1.000</size></box></geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- go-to-object fleet (2026-10-03): horse, from Gazebo Fuel googleresearch/breyer_horse_of_the_year_2015 (CC-BY-4.0),
+     scaled x6.0569 so the longest side is 1.4 m, bottom on the ground. -->
+<sdf version="1.9">
+  <model name="go_horse">
+    <static>true</static>
+    <link name="link">
+      <visual name="v">
+        <pose>-0.0096 -0.0384 0.0002 0 0 0</pose>
+        <geometry><mesh><uri>model://go_horse/meshes/model.obj</uri><scale>6.05691 6.05691 6.05691</scale></mesh></geometry>
+      </visual>
+      <collision name="c">
+        <pose>0 0 0.4639 0 0 0</pose>
+        <geometry><box><size>1.400 0.349 0.928</size></box></geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

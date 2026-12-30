@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- go-to-object fleet (2026-10-03): trash can, from Gazebo Fuel openrobotics/trashbin (CC-BY-4.0),
+     scaled x2.2415 so the longest side is 1.0 m, bottom on the ground. -->
+<sdf version="1.9">
+  <model name="go_trashbin">
+    <static>true</static>
+    <link name="link">
+      <visual name="v">
+        <pose>-0.0000 -0.0000 0.0011 0 0 0</pose>
+        <geometry><mesh><uri>model://go_trashbin/meshes/TrashBin.obj</uri><scale>2.24152 2.24152 2.24152</scale></mesh></geometry>
+      </visual>
+      <collision name="c">
+        <pose>0 0 0.5000 0 0 0</pose>
+        <geometry><box><size>0.596 0.842 1.000</size></box></geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

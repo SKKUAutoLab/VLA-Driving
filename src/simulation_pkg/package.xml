@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>simulation_pkg</name>
+  <version>0.1.0</version>
+  <description>VLA 단기강좌 시뮬레이터: 2차선 트랙 + 카메라 차량 (Gazebo Harmonic)</description>
+  <maintainer email="tjsghd7867@g.skku.edu">Jung Sun Hong</maintainer>
+  <license>GPL-3</license>
+  <exec_depend>common_pkg</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

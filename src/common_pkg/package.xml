@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>common_pkg</name>
+  <version>0.1.0</version>
+  <description>VLA 공통 설정 및 유틸리티</description>
+  <maintainer email="tjsghd7867@g.skku.edu">Jung Sun Hong</maintainer>
+  <license>GPL-3</license>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-serial</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
